@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drip-Feed Planner for SMM Panel Orders: Runs, Interval and Schedule</title>
+<meta name="description" content="Plan a drip-feed SMM order: quantity per run, number of runs and interval. See the total, the end time, the schedule of every run and the API v2 fields to send.">
+<style>
+:root{--ink:#1d2333;--muted:#5d6478;--line:#dde1ec;--accent:#2b3a8f;--warm:#f07848}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#f5f6fa}
+main{max-width:820px;margin:0 auto;padding:28px 18px 36px}h1{font-size:1.7rem;margin:0 0 6px}p{margin:0 0 14px}.muted{color:var(--muted)}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin:16px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+label{font-size:.85rem;font-weight:600;display:flex;flex-direction:column;gap:4px}
+input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.stat{background:#f7f8fc;border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:1.25rem}table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+pre{background:#151a2b;color:#e6e9f2;border-radius:10px;padding:12px;overflow:auto;font:13px/1.5 ui-monospace,Menlo,monospace}
+a{color:var(--accent)}footer{max-width:820px;margin:0 auto;padding:0 18px 30px;color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Drip-feed planner for SMM panel orders</h1>
+<p class="muted">Drip-feed splits one order into several runs with a pause between them, so a profile grows step by step instead of all at once. In the SMM panel API v2 the order carries <code>quantity</code> for each run, <code>runs</code> and <code>interval</code> in minutes. Plan it here before you place it.</p>
+<div class="card grid">
+<label>Quantity per run<input id="q" type="number" min="1" value="500"></label>
+<label>Runs<input id="r" type="number" min="1" value="6"></label>
+<label>Interval, minutes<input id="i" type="number" min="1" value="120"></label>
+<label>Start<input id="s" type="datetime-local"></label>
+<label>Price per 1000, $<input id="p" type="number" min="0" step="0.01" value="1.44"></label>
+</div>
+<div class="card">
+<div class="stats" id="stats"></div>
+</div>
+<div class="card"><table><thead><tr><th>Run</th><th>Starts</th><th>Ordered so far</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="card"><p><b>API v2 fields</b> <span class="muted">(add your key, service id and link)</span></p><pre id="api"></pre></div>
+<p>Tips: keep each run above the service's minimum, check that the service supports drip-feed (it is shown in the <code>services</code> list on many panels), and remember that the client pays for the whole total when the order is placed.</p>
+</main>
+<footer>Made by <a href="https://rentsmmpanels.com/">Rentsmmpanels</a>, the hosted SMM panel platform with drip-feed, refills and child panels built in. Try the <a href="https://rentsmmpanels.com/demo">demo panel</a> or read the <a href="https://rentsmmpanels.github.io/">SMM panel API v2 reference</a>.</footer>
+<script>
+const $=id=>document.getElementById(id),n=id=>Math.max(0,parseFloat($(id).value)||0);
+const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$("s").value=d.toISOString().slice(0,16);
+function fmt(t){return t.toLocaleString([], {weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
+function draw(){const q=Math.round(n("q")),r=Math.max(1,Math.round(n("r"))),i=n("i"),start=new Date($("s").value||Date.now()),total=q*r;
+const end=new Date(start.getTime()+(r-1)*i*60000),hours=((r-1)*i/60);
+$("stats").innerHTML=[["Total ordered",total.toLocaleString()],["Last run starts",fmt(end)],["Spread over",hours.toFixed(1)+" h"],["Order cost","$"+(total/1000*n("p")).toFixed(2)]].map(([k,v])=>`<div class="stat">${k}<b>${v}</b></div>`).join("");
+let html="";for(let k=0;k<Math.min(r,200);k++){const t=new Date(start.getTime()+k*i*60000);html+=`<tr><td>${k+1}</td><td>${fmt(t)}</td><td>${(q*(k+1)).toLocaleString()}</td></tr>`}
+$("rows").innerHTML=html+(r>200?`<tr><td colspan="3">… ${r-200} more runs</td></tr>`:"");
+$("api").textContent=`key=YOUR_API_KEY\naction=add\nservice=SERVICE_ID\nlink=https://...\nquantity=${q}\nruns=${r}\ninterval=${i}`}
+document.querySelectorAll("input").forEach(e=>e.oninput=draw);draw();
+</script>
+</body>
+</html>
